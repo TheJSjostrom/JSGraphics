@@ -17,11 +17,10 @@ namespace JSG {
 
 		void UpdateColorPulse(float ts, uint32_t color);
 
-		const glm::vec3& GetForwardDirection() const { return m_ForwardDirection; }
-
-		const glm::vec3& GetPosition() const { return m_Position; }
 		void SetPosition(const glm::vec3& position) { m_Position = position; }
 
+		const glm::vec3& GetForwardDirection() const { return m_ForwardDirection; }
+		const glm::vec3& GetPosition() const { return m_Position; }
 		glm::vec3& GetColor() { return m_Color; }
 		float GetRotation() const { return m_Rotation; }
 		float GetSize() const { return m_Size; }
@@ -31,7 +30,7 @@ namespace JSG {
 	private:
 		bool IsWalking() const;
 		bool IsSprinting() const;
-		void HandleRotation(float ts);
+		bool HandleRotation(float ts);
 		void UpdateForwardDirection();
 		void DeterminePlayerState();
 		void UpdateIdleState(float ts);

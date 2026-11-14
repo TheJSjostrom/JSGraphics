@@ -17,7 +17,7 @@ namespace JSG {
 			
 			int32_t width, height, channels;
 			uint8_t* textureData = stbi_load(path.c_str(), &width, &height, &channels, 0);
-
+			
 			return { textureData, width, height, channels };
 		}
 		

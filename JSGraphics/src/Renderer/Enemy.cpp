@@ -13,14 +13,14 @@ namespace JSG {
 			return direction * speed;
 		}
 
-		static float CalculatedotAngle(const glm::vec3& v1, const glm::vec3& v2)
-		{
-			return glm::degrees(glm::acos(glm::clamp(glm::dot(glm::normalize(v1), glm::normalize(v2)), -1.0f, 1.0f)));
-		}
-
 		static glm::vec3 CalculateDisplacement(const glm::vec3& start, const glm::vec3& end)
 		{
 			return end - start;
+		}
+
+		static glm::vec3 CalculateDirection(float rotation)
+		{
+			return glm::normalize(glm::vec3(glm::cos(glm::radians(rotation)), glm::sin(glm::radians(rotation)), 0.0f ));
 		}
 
 		static float CalculateAngle(const glm::vec3& displacement)
@@ -28,9 +28,9 @@ namespace JSG {
 			return glm::degrees(glm::atan(displacement.y, displacement.x));
 		}
 
-		static glm::vec3 CalculateDirection(float rotation)
+		static float CalculateDotProduct(const glm::vec3& v1, const glm::vec3& v2)
 		{
-			return glm::normalize(glm::vec3(glm::cos(glm::radians(rotation)), glm::sin(glm::radians(rotation)), 0.0f ));
+			return glm::dot(v1, v2);
 		}
 
 	}
@@ -51,15 +51,16 @@ namespace JSG {
 	{
 		const glm::vec3& playerPosition = player.GetPosition();
 		const glm::vec3 displacement = Utils::CalculateDisplacement(m_Position, playerPosition);
-		const float dotAngle = Utils::CalculatedotAngle(m_ForwardDirection, displacement);
-		SetPerceptionData(displacement, dotAngle);
+		const float dotProduct = Utils::CalculateDotProduct(m_ForwardDirection, glm::normalize(displacement));
+		SetPerceptionData(displacement, dotProduct);
 	}
 	
-	void Enemy::SetPerceptionData(const glm::vec3& displacement, float dotAngle)
+	void Enemy::SetPerceptionData(const glm::vec3& displacement, float dotProduct)
 	{
+		m_Perception.DistanceVector = displacement; // TODO: Optimera denna rad.
 		m_Perception.DistanceToTarget = glm::length(displacement);
 		m_Perception.TargetWorldAngle = Utils::CalculateAngle(displacement);
-		m_Perception.AngleToTarget = dotAngle;
+		m_Perception.TargetCosAngle = dotProduct;
 	}
 
 	void Enemy::DetermineEnemyState()
@@ -89,8 +90,8 @@ namespace JSG {
 	}
 
 	bool Enemy::IsTargetInFOV() const
-	{
-		return m_Perception.AngleToTarget <= m_Vision.Angle &&
+	{ 
+		return m_Perception.TargetCosAngle >= m_Vision.CosHalfAngle &&
 			   m_Perception.DistanceToTarget <= m_Vision.Range;
 	}
 
@@ -105,14 +106,14 @@ namespace JSG {
 
 	bool Enemy::IsCloseToTarget(const Player& player) const
 	{
-		return m_Perception.DistanceToTarget <= player.GetHitbox();
+		return m_Perception.DistanceToTarget <= 1.25f;
 	}
 
 	void Enemy::UpdateOrientation()
 	{
 		m_Rotation = m_Perception.TargetWorldAngle;
 
-		const glm::vec3 direction = Utils::CalculateDirection(m_Rotation);
+		const glm::vec3 direction = glm::normalize(m_Perception.DistanceVector);
 		SetForwardDirection(direction);
 	}
 

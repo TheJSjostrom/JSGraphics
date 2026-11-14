@@ -6,8 +6,9 @@ namespace JSG {
 
 	struct Perception
 	{
+		glm::vec3 DistanceVector = { 0.0f, 0.0f, 0.0f };
 		float DistanceToTarget = 0.0f;
-		float AngleToTarget = 0.0f;
+		float TargetCosAngle = 0.0f;
 		float TargetWorldAngle = 0.0f;
 	};
 
@@ -54,10 +55,10 @@ namespace JSG {
 		struct FieldOfView
 		{
 			float Range;
-			float Angle;
+			float CosHalfAngle;
 		};
-
-		FieldOfView m_Vision = { 10.0f, 45.0f };
+		
+		FieldOfView m_Vision = { 10.0f, 0.7071f };
 
 		Perception m_Perception;
 

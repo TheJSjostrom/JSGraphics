@@ -20,10 +20,14 @@ namespace JSG {
 
 	void Player::OnUpdate(float ts)
 	{
-		HandleRotation(ts);
-		UpdateForwardDirection();
+		const bool hasRotated = HandleRotation(ts);
+		if (hasRotated)
+		{
+			UpdateForwardDirection();
+		}
+			
 		DeterminePlayerState();
-		
+	
 		switch (m_CurrentState)
 		{
 		case PlayerState::Idle:
@@ -37,19 +41,25 @@ namespace JSG {
 			break;
 		}
 
-		HandleMovement(ts);
+		HandleMovement(ts); 
 	}
 
-	void Player::HandleRotation(float ts)
+	bool Player::HandleRotation(float ts)
 	{
+		bool hasRotated = false;
+
 		if (Input::IsKeyPressed(GLFW_KEY_LEFT))
 		{
 			m_Rotation += m_RotationSpeed * ts;
+			hasRotated = true;
 		}
 		else if (Input::IsKeyPressed(GLFW_KEY_RIGHT))
 		{
 			m_Rotation -= m_RotationSpeed * ts;
+			hasRotated = true;
 		}
+
+		return hasRotated;
 	}
 
 	void Player::UpdateForwardDirection()

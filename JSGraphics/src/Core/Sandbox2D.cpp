@@ -14,21 +14,9 @@
 #include <algorithm>
 #include <print>
 #include <iostream>
+#include <array>
 
 namespace JSG {
-
-	void Printbinary(char n) {
-		printf("%4d: ", n);
-
-		for (int i = 7; i >= 0; i--) {
-			int k = ((unsigned char)n) >> i;
-			if (k & 1)
-				printf("1");
-			else
-				printf("0");
-		}
-		printf("\n");
-	}
 
 	namespace Utils {
 
@@ -39,18 +27,14 @@ namespace JSG {
 	}
 
 	Sandbox2D::Sandbox2D() :
-		m_Camera(-m_AspectRatio * m_ZoomLevel, m_AspectRatio * m_ZoomLevel, -m_ZoomLevel, m_ZoomLevel)
+		m_Camera(-m_AspectRatio * m_ZoomLevel, m_AspectRatio* m_ZoomLevel, -m_ZoomLevel, m_ZoomLevel)
 	{
 		// Byte 1     Byte 2      Byte 3     Byte 4
 		// [00000010] [00000000] [00000000] [00000000] - Bitmönstret.
 		// [00000000] [00000000] [00000001] [00000001]
-	
-		std::unique_ptr<Enemy> ptr = std::make_unique<Enemy>();
-
 
 		//glEnable(GL_BLEND);
 		//glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
 		glEnable(GL_DEPTH_TEST);
 		glDepthFunc(GL_LESS);
 
@@ -110,13 +94,13 @@ namespace JSG {
 			
 			layout(location = 0) out vec4 color;
 			
-			in vec2 TextureCoord;
+			in vec2 textureCoord;
 			
 			uniform sampler2D u_Texture;
 
 			void main()
 			{
-				vec4 textureColor = texture(u_Texture, TextureCoord);
+				vec4 textureColor = texture(u_Texture, textureCoord);
 				color = vec4(1.0 - textureColor.r, 1.0 - textureColor.g, 1.0 - textureColor.b, 1.0);
 			}
 		)";
@@ -143,7 +127,7 @@ namespace JSG {
 		m_TriangleVertexBuffer.Init(sizeof(TriangleVertices), TriangleVertices);
 		m_TriangleVertexBuffer.Bind();
 
-		glEnableVertexAttribArray(0);
+		glEnableVertexAttribArray(0); 
 		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), reinterpret_cast<void*>(0 * sizeof(float)));
 		glEnableVertexAttribArray(1);
 		glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), reinterpret_cast<void*>(3 * sizeof(float)));
@@ -403,7 +387,9 @@ namespace JSG {
 				float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32);
 				vec3 specular = specularStrength * spec * u_LightColor;
 				 
-				vec3 result = (diffuse + ambient + specular) * texture(u_Texture, textureCoord).rgb;
+				vec4 textureColor = texture(u_Texture, textureCoord);
+				
+				vec3 result = (diffuse + ambient + specular) * vec4(1.0 - textureColor.r, 1.0 - textureColor.g, 1.0 - textureColor.b, 1.0).rgb;
 			    
 				color = vec4(result, 1.0);
 			}
@@ -490,8 +476,6 @@ namespace JSG {
 	{
 		Application& app = *Application::Get();
 		m_AspectRatio = app.GetWindow().GetWidth() / static_cast<float>(app.GetWindow().GetHeight());
-		num += 1;
-		Printbinary(num);
 		
 		// Player
 		//glm::vec3 PlayerUpDirection = { 0.0f, 0.0f, 1.0f };

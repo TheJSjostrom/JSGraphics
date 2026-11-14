@@ -74,13 +74,9 @@ namespace JSG {
 	void Window::SetVSync(bool enabled)
 	{
 		if (enabled)
-		{
 			glfwSwapInterval(1);
-		}
 		else
-		{
 			glfwSwapInterval(0);
-		}
 
 		m_Data.VSync = enabled;
 	}
