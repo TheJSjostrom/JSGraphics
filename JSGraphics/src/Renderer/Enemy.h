@@ -6,7 +6,7 @@ namespace JSG {
 
 	struct Perception
 	{
-		glm::vec3 DistanceVector = { 0.0f, 0.0f, 0.0f };
+		glm::vec3 DirectionTarget = { 0.0f, 0.0f, 0.0f };
 		float DistanceToTarget = 0.0f;
 		float TargetCosAngle = 0.0f;
 		float TargetWorldAngle = 0.0f;
@@ -34,7 +34,7 @@ namespace JSG {
 	private:
 		void UpdateAI(const Player& player);
 		void UpdatePerception(const Player& player);
-		void SetPerceptionData(const glm::vec3& displacement, float dotAngle);
+		void SetPerceptionData(const glm::vec3& direction, float vectorLength, float dotProduct);
 		void DetermineEnemyState();
 		void ExecuteStateAction(float ts, const Player& player);
 		void HandleChase(float ts, const Player& player);
@@ -42,13 +42,11 @@ namespace JSG {
 		void UpdateOrientation();
 		void UpdateMovement(float ts);
 		void UpdatePosition(float ts);
-		void SetForwardDirection(const glm::vec3& direction);
-		void UpdateColorPulse(float ts);
 		void UpdateIdleState(float ts);
 	private:
 		EnemyState m_CurrentState = EnemyState::Idle;
 
-		glm::vec3 m_Position = { -5.0f, 0.0f, 1.0f };
+		glm::vec3 m_Position = { -5.0f, 0.0f, 0.5f };
 		glm::vec3 m_ForwardDirection = { 0.0f, 1.0f, 0.0f };
 		glm::vec3 m_Color = { 1.0f, 0.0f, 0.0f };
 
@@ -58,7 +56,7 @@ namespace JSG {
 			float CosHalfAngle;
 		};
 		
-		FieldOfView m_Vision = { 10.0f, 0.7071f };
+		FieldOfView m_Vision{ 10.0f, 0.7071f };
 
 		Perception m_Perception;
 

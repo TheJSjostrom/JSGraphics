@@ -46,20 +46,23 @@ namespace JSG {
 		UpdatePerception(player);
 		DetermineEnemyState();
 	}
-
+	
 	void Enemy::UpdatePerception(const Player& player)
 	{
 		const glm::vec3& playerPosition = player.GetPosition();
 		const glm::vec3 displacement = Utils::CalculateDisplacement(m_Position, playerPosition);
-		const float dotProduct = Utils::CalculateDotProduct(m_ForwardDirection, glm::normalize(displacement));
-		SetPerceptionData(displacement, dotProduct);
+		const glm::vec3 direction = glm::normalize(displacement);
+		const float vectorLength = glm::length(displacement);
+		const float dotProduct = Utils::CalculateDotProduct(m_ForwardDirection, direction);
+
+		SetPerceptionData(direction, vectorLength, dotProduct);
 	}
 	
-	void Enemy::SetPerceptionData(const glm::vec3& displacement, float dotProduct)
+	void Enemy::SetPerceptionData( const glm::vec3& direction, float vectorLength, float dotProduct)
 	{
-		m_Perception.DistanceVector = displacement; // TODO: Optimera denna rad.
-		m_Perception.DistanceToTarget = glm::length(displacement);
-		m_Perception.TargetWorldAngle = Utils::CalculateAngle(displacement);
+		m_Perception.DirectionTarget = direction;
+		m_Perception.DistanceToTarget = vectorLength;
+		m_Perception.TargetWorldAngle = Utils::CalculateAngle(direction);
 		m_Perception.TargetCosAngle = dotProduct;
 	}
 
@@ -84,7 +87,6 @@ namespace JSG {
 			break;
 		case EnemyState::Chase:
 			HandleChase(ts, player);
-			UpdateColorPulse(ts);
 			break;
 		}
 	}
@@ -112,14 +114,7 @@ namespace JSG {
 	void Enemy::UpdateOrientation()
 	{
 		m_Rotation = m_Perception.TargetWorldAngle;
-
-		const glm::vec3 direction = glm::normalize(m_Perception.DistanceVector);
-		SetForwardDirection(direction);
-	}
-
-	void Enemy::SetForwardDirection(const glm::vec3& direction)
-	{
-		m_ForwardDirection = direction;
+		m_ForwardDirection = m_Perception.DirectionTarget;
 	}
 
 	void Enemy::UpdateMovement(float ts)
@@ -131,15 +126,6 @@ namespace JSG {
 	{
 		const glm::vec3 velocity = Utils::CalculateVelocity(m_ForwardDirection, m_Speed);
 		m_Position += velocity * ts;
-	}
-
-	void Enemy::UpdateColorPulse(float ts)
-	{
-		const float speed = 4.0f;
-
-		m_PulseTimer += speed * ts;
-		const float colorIntensity = glm::abs(glm::cos(m_PulseTimer));
-		m_Color = { colorIntensity, 0.0f, 0.0f };
 	}
 
 	void Enemy::UpdateIdleState(float ts)

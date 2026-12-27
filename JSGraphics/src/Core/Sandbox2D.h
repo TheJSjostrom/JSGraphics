@@ -29,10 +29,8 @@ namespace JSG {
 		virtual void OnEvent(Event& e) override;
 
 		virtual void OnImGuiRender() override;
-
 	private:
 		bool OnMouseScrolled(const MouseScrolledEvent& e);
-
 	private:
 		glm::vec4 m_BackgroundColor = { 0.009f, 0.018f, 0.039f, 1.0f };
 		int num = 1;

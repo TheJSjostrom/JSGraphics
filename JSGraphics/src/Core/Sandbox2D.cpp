@@ -27,16 +27,12 @@ namespace JSG {
 	}
 
 	Sandbox2D::Sandbox2D() :
-		m_Camera(-m_AspectRatio * m_ZoomLevel, m_AspectRatio* m_ZoomLevel, -m_ZoomLevel, m_ZoomLevel)
+		m_Camera(-m_AspectRatio * m_ZoomLevel, m_AspectRatio * m_ZoomLevel, -m_ZoomLevel, m_ZoomLevel)
 	{
-		// Byte 1     Byte 2      Byte 3     Byte 4
-		// [00000010] [00000000] [00000000] [00000000] - Bitmönstret.
-		// [00000000] [00000000] [00000001] [00000001]
-
 		//glEnable(GL_BLEND);
 		//glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 		glEnable(GL_DEPTH_TEST);
-		glDepthFunc(GL_LESS);
+ 
 
 		glDepthMask(GL_TRUE);
 
@@ -181,73 +177,6 @@ namespace JSG {
 		m_TriangleShader.Bind();
 
 		/////////////////////////////////
-		//////////// Ball ///////////////
-		/////////////////////////////////
-
-		glCreateVertexArrays(1, &m_BallVertexArray);
-		glBindVertexArray(m_BallVertexArray);
-
-		float BallVertices[4 * 6] = {
-		//  Position            Local Position
-			-0.5f, -0.5f, 0.0f, -1.0f, -1.0f, 0.0f, // Vertex Index 0
-			 0.5f, -0.5f, 0.0f,  1.0f, -1.0f, 0.0f, // Vertex Index 1
-			 0.5f,  0.5f, 0.0f,  1.0f,  1.0f, 0.0f, // Vertex Index 2
-			-0.5f,  0.5f, 0.0f, -1.0f,  1.0f, 0.0f  // Vertex Index 3
-		};
-
-		m_BallVertexBuffer.Init(sizeof(BallVertices), BallVertices);
-		m_BallVertexBuffer.Bind();
-
-		glEnableVertexAttribArray(0);
-		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), reinterpret_cast<void*>(0 * sizeof(float)));
-		glEnableVertexAttribArray(1);
-		glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), reinterpret_cast<void*>(3 * sizeof(float)));
-
-		uint32_t BallIndices[6] = { 0, 1, 2, 2, 3, 0 };
-		m_BallIndexBuffer.Init(sizeof(BallIndices), BallIndices);
-		m_BallIndexBuffer.Bind();
-
-		const std::string BallVertexSrc = R"(
-			#version 330 core
-			
-			layout(location = 0) in vec3 a_Position; 
-
-			layout(location = 1) in vec3 a_LocalPosition;
-			
-			uniform mat4 u_Proj;
-			uniform mat4 u_View;
-			uniform mat4 u_Model;
-			
-			out vec3 FragPos;
-
-			void main()
-			{
-				FragPos = a_LocalPosition;
-				gl_Position = u_Proj * u_View * u_Model * vec4(a_Position, 1.0);
-			}
-		)";
-
-		const std::string BallFragSrc = R"(
-			#version 330 core
-			
-			layout(location = 0) out vec4 color;
-			
-			in vec3 FragPos;
-
-			void main()
-			{ 
-				float FragPosLength = sqrt(dot(FragPos,FragPos));
-				color = vec4(0.0, 0.0, 0.0, 0.0);
-
-				if (FragPosLength < 1.0)
-					color = vec4(1.0, 0.0, 0.0, 1.0f);
-			}
-		)";
-
-		m_BallShader.Init(BallVertexSrc, BallFragSrc);
-		m_BallShader.Bind();
-
-		/////////////////////////////////
 		///////// Light Cube ////////////
 		/////////////////////////////////
 
@@ -305,6 +234,14 @@ namespace JSG {
 		glCreateVertexArrays(1, &m_QuadVertexArray);
 		glBindVertexArray(m_QuadVertexArray);
 
+		// Byte 1     Byte 2      Byte 3     Byte 4
+		// [00000010] [00000000] [00000000] [00000000] - Bitmönstret.
+		// [00000000] [00000000] [00000001] [00000001]
+
+		// Byte Arithmetic
+		// Attribute Memory Address = BaseMemoryAddress + offset + (VertexIndex * Stride)
+		// Attribute Components Memory Address = Attribute Memory Address + sizeof(type)
+
 		float QuadVertices[4 * 8] = {
      	//  Position            Normal             Texture Coord
 			-0.5f,-0.5f, 0.0f,  0.0f, 0.0f, 1.0f,  1.0f, 1.0f, // Vertex Index 0
@@ -315,7 +252,7 @@ namespace JSG {
  
 		m_QuadVertexBuffer.Init(sizeof(QuadVertices), QuadVertices);
 		m_QuadVertexBuffer.Bind();
-
+		
 		glEnableVertexAttribArray(0);
 		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), reinterpret_cast<void*>(0 * sizeof(float)));
 		glEnableVertexAttribArray(1);
@@ -345,7 +282,7 @@ namespace JSG {
 			void main()
 			{
 				gl_Position = u_Proj * u_View * u_Model * vec4(a_Position, 1.0);
-
+				
 				FragPos = vec3(u_Model * vec4(a_Position, 1.0));
 				Normal = mat3(u_Model) * a_Normal;
 				Normal = normalize(Normal);
@@ -363,7 +300,6 @@ namespace JSG {
 			uniform vec3 u_LightPos;
 			uniform vec3 u_LigthDirection;
 			uniform vec3 u_LightColor;
-			uniform vec3 u_ObjectColor;
 			uniform vec3 u_viewPos;
 
 			in vec3 FragPos;
@@ -373,10 +309,10 @@ namespace JSG {
 			uniform sampler2D u_Texture;
 
 			void main()
-			{ 
+			{
 				float ambientStrength = 0.001f;
 				vec3 ambient = ambientStrength * u_LightColor;
-				
+
 				vec3 lightDir = normalize(u_LightPos - FragPos);
 				float diff = max(dot(Normal, lightDir), 0.0f);
 				vec3 diffuse = diff * u_LightColor;
@@ -386,7 +322,7 @@ namespace JSG {
 				vec3 reflectDir = reflect(-u_LigthDirection, Normal);
 				float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32);
 				vec3 specular = specularStrength * spec * u_LightColor;
-				 
+				
 				vec4 textureColor = texture(u_Texture, textureCoord);
 				
 				vec3 result = (diffuse + ambient + specular) * vec4(1.0 - textureColor.r, 1.0 - textureColor.g, 1.0 - textureColor.b, 1.0).rgb;
@@ -417,10 +353,6 @@ namespace JSG {
 		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), reinterpret_cast<void*>(0 * sizeof(float)));
 		glEnableVertexAttribArray(1);
 		glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), reinterpret_cast<void*>(3 * sizeof(float)));
-
-		// Byte Arithmetic
-		// Attribute Memory Address = Base Memory Address + offset + (Vertex Index * Stride)
-		// Attribute Components Memory Address = Attribute Memory Address + sizeof(type)
 
 		uint32_t CircleIndices[6] = { 0, 1, 2, 2, 3, 0 };
 		m_CircleIndexBuffer.Init(sizeof(CircleIndices), CircleIndices);
@@ -511,10 +443,13 @@ namespace JSG {
 		m_LightCubePosition.z = glm::max(m_LightCubePosition.z, 0.0f);
 
 		if (Input::IsKeyPressed(GLFW_KEY_F))
+		{
 			m_LightCubeAngle += 180.0f * ts;
+		}
 		else if (Input::IsKeyPressed(GLFW_KEY_H))
+		{
 			m_LightCubeAngle -= 180.0f * ts;
-
+		}
 
 		///////////////////////////////
 		///////// PLAYER //////////////
@@ -579,27 +514,6 @@ namespace JSG {
 		{
 			m_CameraRotation -= rotationSpeed * ts;
 		}
-
-		///////////////////////////////////////
-		////////////// DOT PRODUCT ////////////
-		///////////////////////////////////////
-
-		// Scaling Matrix
-
-		// Rotation Matrix
-		// [cos(45.0f) -sin(45.0f)]  {0.5}
-		// [sin(45.0f)  cos(45.0f)]  {0.5}
-		//
-		// 0.5 * {cos(45.0f)} + 0.5 * {-sin(45.0f)}
-		//       {sin(45.0f)}         { cos(45.0f)}
-    	//	
-		// {0.5 * cos(45.0f)} + {0.5 * -sin(45.0f)}
-		// {0.5 * sin(45.0f)}   {0.5 *  cos(45.0f)}
-		// 
-		// Translation Matrix.
-		// [1 0 0 2]  {0.5}        {1}       {0}     {0}   {2}       {0.5}   {2} 
-		// [0 1 0 3]  {0.5}	   0.5*{0} + 0.5*{1} + 0*{0} + {3}       {0.5} + {3} 
-		// [0 0 1 0]  {0}          {0}       {0}     {1}   {0}       {0}     {0}
 	}
 
 	void Sandbox2D::OnRender() 
@@ -628,10 +542,10 @@ namespace JSG {
 			m_QuadShader.SetMat4("u_Proj", m_Camera.GetProjectionMatrix());
 			m_QuadShader.SetMat4("u_View", m_Camera.GetViewMatrix());
 			m_QuadShader.SetMat4("u_Model", modelMatrix);
+
 			m_QuadShader.SetFloat3("u_LightPos", m_LightCubePosition);
 			m_QuadShader.SetFloat3("u_LigthDirection", m_LigthCubeDirection);
 			m_QuadShader.SetFloat3("u_LightColor", m_LightCubeColor);
-			m_QuadShader.SetFloat3("u_ObjectColor", m_FloorColor);
 			m_QuadShader.SetFloat3("u_CameraPos", m_Camera.GetPosition());
 			m_QuadShader.SetFloat3("viewPos", m_Camera.GetPosition());
 
@@ -642,7 +556,7 @@ namespace JSG {
 		}
 
 		{
-			const glm::mat4 ModelMatrix = glm::translate(glm::mat4(1.0f), { 0.0f, 0.0f, -0.5f })
+			const glm::mat4 ModelMatrix = glm::translate(glm::mat4(1.0f), { 0.0f, 0.0f, 0.5f })
 										* glm::rotate(glm::mat4(1.0f), glm::radians(0.0f), glm::vec3(0, 0, 1))
 										* glm::scale(glm::mat4(1.0f), glm::vec3(1.0f));
 			
@@ -683,7 +597,6 @@ namespace JSG {
 			m_QuadShader.SetFloat3("u_LightPos", m_LightCubePosition);
 			m_QuadShader.SetFloat3("u_LigthDirection", m_LigthCubeDirection);
 			m_QuadShader.SetFloat3("u_LightColor", m_LightCubeColor);
-			m_QuadShader.SetFloat3("u_ObjectColor", m_Player.GetColor());
 			m_QuadShader.SetFloat3("viewPos", m_Camera.GetPosition());
 
 			m_Texture2.Bind();
@@ -705,7 +618,6 @@ namespace JSG {
 			m_QuadShader.SetFloat3("u_LightPos", m_LightCubePosition);
 			m_QuadShader.SetFloat3("u_LigthDirection", m_LigthCubeDirection);
 			m_QuadShader.SetFloat3("u_LightColor", m_LightCubeColor);
-			m_QuadShader.SetFloat3("u_ObjectColor", m_Enemy.GetColor());
 			m_QuadShader.SetFloat3("viewPos", m_Camera.GetPosition());
 
 			m_Texture.Bind();
@@ -716,7 +628,7 @@ namespace JSG {
 
 		// Render Light Cube
 		{
-			const glm::mat4 ModelMatrix = glm::translate(glm::mat4(1.0f), { m_LightCubePosition.x, m_LightCubePosition.y, 1.0f })
+			const glm::mat4 ModelMatrix = glm::translate(glm::mat4(1.0f), { m_LightCubePosition.x, m_LightCubePosition.y, 0.5f })
 										* glm::rotate(glm::mat4(1.0f), glm::radians(m_LightCubeAngle), glm::vec3(0.0f, 0.0f, 1.0f))
 								    	* glm::scale(glm::mat4(1.0f), glm::vec3(0.25f));
 
@@ -817,14 +729,6 @@ namespace JSG {
 		ImGui::Text("Window Height: %f", static_cast<float>(app->GetWindow().GetHeight()));
 		ImGui::Text("Wondow Width: %f", static_cast<float>(app->GetWindow().GetWidth()));
 		ImGui::Text("Window Aspect Ratio: %f", m_AspectRatio);
-		ImGui::End();
-
-		//Texture Image
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-		ImGui::Begin("Viewport");
-		ImVec2 vec = ImGui::GetContentRegionAvail();
-		ImGui::Image((ImTextureID)(intptr_t)m_Texture.GetTextureID(), ImVec2(vec.x, vec.y));
-		ImGui::PopStyleVar();
 		ImGui::End();
 
 		////////////////////////////////////
